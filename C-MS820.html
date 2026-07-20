@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>秀屿国投充电站信息</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        .container {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .left-panel {
+            width: 220px;
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .left-panel h2 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+        }
+
+        .station-list {
+            list-style: none;
+        }
+
+        .station-list li {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .station-list li:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(5px);
+        }
+
+        .station-list li.active {
+            background: #00d4ff;
+            color: #1a1a2e;
+            font-weight: bold;
+        }
+
+        .station-list li.global-view-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .station-list li.global-view-item:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            transform: translateX(0);
+        }
+
+        .station-list li.global-view-item.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .admin-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .admin-label {
+            font-size: 13px;
+            color: #00d4ff;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .admin-link {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            word-break: break-all;
+            display: block;
+        }
+
+        .admin-link:hover {
+            color: #00d4ff;
+            text-decoration: underline;
+        }
+
+        .center-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .center-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .center-header h1 {
+            font-size: 28px;
+            color: #1a1a2e;
+            margin-bottom: 5px;
+        }
+
+        .center-header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .map-container {
+            flex: 1;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #amapContainer {
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+        }
+
+        .status-panel {
+            display: flex;
+            justify-content: space-around;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+
+        .status-card {
+            text-align: center;
+            padding: 20px 40px;
+            border-radius: 10px;
+            min-width: 150px;
+        }
+
+        .status-card.online {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .status-card.charging {
+            background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+            color: #333;
+        }
+
+        .status-card.almost-full {
+            background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+            color: #333;
+        }
+
+        .status-card.idle {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #333;
+        }
+
+        .status-card.gun-occupied {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            color: #333;
+        }
+
+        .status-card .count {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .status-card .label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .right-panel {
+            width: 280px;
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .right-panel h2 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+        }
+
+        .charge-info {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .charge-info h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .charge-info h3 i {
+            margin-right: 8px;
+            color: #00d4ff;
+        }
+
+        .battery-item {
+            display: flex;
+            flex-direction: column;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            background: rgba(30, 60, 114, 0.4);
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            gap: 6px;
+        }
+
+        .battery-item:last-child {
+            border-bottom: none;
+        }
+
+        .battery-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .battery-header .stub-name {
+            font-size: 14px;
+            color: #fff;
+            font-weight: 500;
+        }
+
+        .battery-header .car-number {
+            font-size: 13px;
+            color: #a0c4e8;
+        }
+
+        .battery-bar {
+            width: 100%;
+            height: 18px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 9px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .battery-bar-fill {
+            height: 100%;
+            border-radius: 9px;
+            transition: width 0.5s ease;
+            background: linear-gradient(90deg, #4ade80, #22c55e);
+        }
+
+        .battery-bar-text {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+            pointer-events: none;
+        }
+
+        .website-info {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .website-info h4 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            align-items: center;
+        }
+
+        .website-info h4 i {
+            margin-right: 8px;
+            color: #00d4ff;
+        }
+
+        .website-link {
+            display: block;
+            color: #00d4ff;
+            font-size: 13px;
+            word-break: break-all;
+            text-decoration: none;
+            padding: 8px;
+            background: rgba(0, 212, 255, 0.1);
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }
+
+        .website-link:hover {
+            background: rgba(0, 212, 255, 0.2);
+            color: #00f2fe;
+        }
+
+        .current-time {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="left-panel">
+            <h2><i class="fas fa-map-marker-alt"></i> 站点列表</h2>
+            <ul class="station-list" id="stationList">
+                <li class="global-view-item" data-index="-1"><i class="fas fa-globe-asia"></i> 全局视图</li>
+                <li class="active" data-index="0">秀屿国投笏石街道办充电站</li>
+                <li data-index="1">秀屿国投市政公园充电站</li>
+                <li data-index="2">秀屿国投火车站三期充电站</li>
+                <li data-index="3">秀屿国投人民检察院充电站-快充</li>
+                <li data-index="4">秀屿国投鲍鱼科技产业园充电站</li>
+                <li data-index="5">秀屿国投英田社区充电站</li>
+                <li data-index="6">秀屿国投尚麟居充电站</li>
+                <li data-index="7">秀屿国投大邱小区充电站</li>
+                <li data-index="8">秀屿国投检察院充电站</li>
+                <li data-index="9">秀屿国投国湄领秀充电站</li>
+                <li data-index="10">秀屿国投江堤村充电站</li>
+            </ul>
+
+            <div class="admin-info">
+                <div class="admin-label"><i class="fas fa-cog"></i> 星星充电管理后台</div>
+                <a href="https://saas.starcharge.com/" target="_blank" class="admin-link">https://saas.starcharge.com/</a>
+            </div>
+        </div>
+
+        <div class="center-panel">
+            <div class="center-header">
+                <h1>秀屿国投充电站信息一览</h1>
+                <p>实时监控充电站运营状态</p>
+            </div>
+
+            <div class="map-container">
+                <div id="amapContainer"></div>
+                <div id="mapLoading" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:#666;z-index:10;">
+                    <i class="fas fa-spinner fa-spin" style="font-size:32px;color:#00d4ff;"></i>
+                    <p style="margin-top:10px;">地图加载中...</p>
+                </div>
+                <div id="mapError" style="display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:#999;z-index:10;padding:20px;">
+                    <i class="fas fa-exclamation-triangle" style="font-size:32px;color:#fbbf24;"></i>
+                    <p style="margin-top:10px;">地图加载失败</p>
+                    <p style="font-size:12px;margin-top:5px;">请检查网络连接</p>
+                </div>
+            </div>
+
+            <div class="status-panel">
+                <div class="status-card online">
+                    <div class="count pulse" id="onlineCount">0</div>
+                    <div class="label">在线充电桩</div>
+                </div>
+                <div class="status-card charging">
+                    <div class="count" id="chargingCount">0</div>
+                    <div class="label">充电中</div>
+                </div>
+                <div class="status-card almost-full">
+                    <div class="count" id="almostFullCount">0</div>
+                    <div class="label">即将充满</div>
+                </div>
+                <div class="status-card idle">
+                    <div class="count" id="idleCount">0</div>
+                    <div class="label">空闲充电桩</div>
+                </div>
+                <div class="status-card gun-occupied">
+                    <div class="count" id="gunOccupiedCount">0</div>
+                    <div class="label">插枪占用</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <h2><i class="fas fa-charging-station"></i> 实时监控</h2>
+
+            <div class="charge-info">
+                <h3><i class="fas fa-battery-three-quarters"></i> 实时电量</h3>
+                <div id="batteryList">
+                    <p style="text-align:center;color:#666;padding:20px;">请选择充电站查看实时电量</p>
+                </div>
+            </div>
+
+
+
+            <div class="website-info">
+                <h4><i class="fas fa-globe"></i> 站点网址</h4>
+                <a href="#" id="stationUrl" target="_blank" class="website-link">-</a>
+                <div class="password-info" id="passwordInfo" style="margin-top:8px;font-size:13px;color:#666;"></div>
+            </div>
+
+            <div class="current-time" id="currentTime"></div>
+        </div>
+    </div>
+
+    <script>
+        const stations = [
+            { name: '秀屿国投笏石街道办充电站', url: 'https://saas.starcharge.com/largeScreen/login?screenId=1489', password: '30523', online: 8, charging: 0, almostFull: 0, idle: 7, gunOccupied: 1, location: [119.091471, 25.315172], address: '福建省莆田市秀屿区笏石街道办停车场', stubInfo: [] },
+            { name: '秀屿国投市政公园充电站', url: 'https://saas.starcharge.com/largeScreen/login?screenId=1488', password: '83709', online: 18, charging: 2, almostFull: 0, idle: 11, gunOccupied: 5, location: [119.104247, 25.317145], address: '福建省莆田市秀屿区笏石镇福屿街秀屿市政广场', stubInfo: [] },
+            { name: '秀屿国投火车站三期充电站', url: 'https://saas.starcharge.com/largeScreen/login?screenId=1487', password: '29948', online: 14, charging: 1, almostFull: 0, idle: 13, gunOccupied: 0, location: [119.06272, 25.349424], address: '福建省莆田市秀屿区笏石镇莆田火车站出站口出租车上车点内', stubInfo: [] },
+            { name: '秀屿国投人民检察院充电站-快充', url: 'https://saas.starcharge.com/largeScreen/login?screenId=1486', password: '94387', online: 9, charging: 1, almostFull: 0, idle: 7, gunOccupied: 1, location: [119.104012, 25.296565], address: '福建省莆田市秀屿区人民检察院', stubInfo: [] },
+            { name: '秀屿国投鲍鱼科技产业园充电站', url: 'https://saas.starcharge.com/largeScreen/login?screenId=1485', password: '72857', online: 14, charging: 0, almostFull: 0, idle: 14, gunOccupied: 0, location: [119.085935, 25.300197], address: '福建省莆田市秀屿区欣业路与秀港路交叉口东220米', stubInfo: [] },
+            { name: '秀屿国投英田社区充电站', url: 'https://saas.starcharge.com/largeScreen/login?screenId=1484', password: '71384', online: 10, charging: 1, almostFull: 0, idle: 8, gunOccupied: 1, location: [119.233432, 25.249989], address: '福建省莆田市秀屿区英田社区居民议事厅', stubInfo: [] },
+            { name: '秀屿国投尚麟居充电站', url: 'https://saas.starcharge.com/largeScreen/login?screenId=1483', password: '66915', online: 12, charging: 2, almostFull: 0, idle: 8, gunOccupied: 2, location: [119.062113, 25.341274], address: '福建省莆田市秀屿区笏石街道站前路尚麟居', stubInfo: [] },
+            { name: '秀屿国投大邱小区充电站', url: 'https://saas.starcharge.com/largeScreen/login?screenId=1482', password: '28574', online: 9, charging: 0, almostFull: 0, idle: 8, gunOccupied: 1, location: [119.110113, 25.31217], address: '福建省莆田市秀屿区笏石镇秀屿大道288号大坵小区7号楼地下室停车场', stubInfo: [] },
+            { name: '秀屿国投检察院充电站', url: 'https://saas.starcharge.com/largeScreen/login?screenId=1481', password: '70408', online: 6, charging: 0, almostFull: 0, idle: 6, gunOccupied: 0, location: [119.104394, 25.295953], address: '福建省莆田市秀屿区人民检察院', stubInfo: [] },
+            { name: '秀屿国投国湄领秀充电站', url: 'https://saas.starcharge.com/largeScreen/login?screenId=1480', password: '12175', online: 16, charging: 2, almostFull: 0, idle: 11, gunOccupied: 3, location: [119.105805, 25.314001], address: '莆田市秀屿区笏石镇国湄领秀', stubInfo: [] },
+            { name: '秀屿国投江堤村充电站', url: 'https://saas.starcharge.com/largeScreen/login?screenId=1479', password: '72520', online: 0, charging: 0, almostFull: 0, idle: 0, gunOccupied: 0, location: [119.256443, 25.201535], address: '福建省莆田市秀屿区平海镇江堤村卫生所江堤村民委员会', stubInfo: [] },
+        ];
+
+        let currentStationIndex = 0;
+
+        // 从后端API获取实时数据
+        async function fetchStationData() {
+            try {
+                const response = await fetch('http://localhost:3000/api/stations');
+                const result = await response.json();
+                
+                if (result.success && result.data) {
+                    // 更新stations数组
+                    result.data.forEach((station, index) => {
+                        if (stations[index]) {
+                            stations[index].online = station.online || 0;
+                            stations[index].charging = station.charging || 0;
+                            stations[index].almostFull = station.almostFull || 0;
+                            stations[index].idle = station.idle || 0;
+                            stations[index].gunOccupied = station.gunOccupied || 0;
+                            stations[index].stubInfo = station.stubInfo || [];
+                        }
+                    });
+
+                    // 更新当前显示的站点数据
+                    selectStation(currentStationIndex);
+
+                    // 更新实时电量显示
+                    updateBatteryList();
+
+                    console.log('数据已更新:', result.updateTime);
+                }
+            } catch (error) {
+                console.error('获取数据失败:', error);
+            }
+        }
+
+        // 每20秒获取一次最新数据
+        setInterval(fetchStationData, 20000);
+        // 页面加载时立即获取一次
+        fetchStationData();
+
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = now.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        function getBatteryLevelClass(level) {
+            if (level >= 60) return 'high';
+            if (level >= 30) return 'medium';
+            return 'low';
+        }
+
+        // 更新实时电量列表（显示充电桩名称、车牌号、电量百分比）
+        function updateBatteryList() {
+            const station = stations[currentStationIndex];
+            const batteryList = document.getElementById('batteryList');
+
+            if (!station || !station.stubInfo || station.stubInfo.length === 0) {
+                batteryList.innerHTML = '<p style="text-align:center;color:#666;padding:20px;">当前充电站无充电数据</p>';
+                return;
+            }
+
+            // 显示所有有充电状态的桩（充电中、即将充满、已充满）
+            const activeStubs = station.stubInfo.filter(stub =>
+                stub.chargeSoc > 0 || stub.car
+            );
+
+            if (activeStubs.length === 0) {
+                batteryList.innerHTML = '<p style="text-align:center;color:#666;padding:20px;">当前无充电中的车辆</p>';
+                return;
+            }
+
+            let html = '';
+            activeStubs.forEach(stub => {
+                const soc = stub.chargeSoc || 0;
+                const carNumber = stub.car ? stub.car : '- 无数据 -';
+
+                html += `
+                    <div class="battery-item">
+                        <div class="battery-header">
+                            <span class="stub-name">${stub.stubName || '充电桩'}</span>
+                            <span class="car-number">${carNumber}</span>
+                        </div>
+                        <div class="battery-bar">
+                            <div class="battery-bar-fill" style="width: ${soc}%"></div>
+                            <span class="battery-bar-text">${soc}%</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            batteryList.innerHTML = html;
+        }
+
+
+
+        function selectStation(index) {
+            currentStationIndex = index;
+
+            // 更新左侧列表高亮
+            const listItems = document.querySelectorAll('.station-list li');
+            listItems.forEach((li) => {
+                const liIndex = parseInt(li.getAttribute('data-index'));
+                if (liIndex === index) {
+                    li.classList.add('active');
+                } else {
+                    li.classList.remove('active');
+                }
+            });
+
+            if (index === -1) {
+                // 全局视图：累加所有11个站点的数据
+                let totalOnline = 0, totalCharging = 0, totalAlmostFull = 0, totalIdle = 0, totalGunOccupied = 0;
+                stations.forEach(s => {
+                    totalOnline += s.online || 0;
+                    totalCharging += s.charging || 0;
+                    totalAlmostFull += s.almostFull || 0;
+                    totalIdle += s.idle || 0;
+                    totalGunOccupied += s.gunOccupied || 0;
+                });
+
+                document.getElementById('onlineCount').textContent = totalOnline;
+                document.getElementById('chargingCount').textContent = totalCharging;
+                document.getElementById('almostFullCount').textContent = totalAlmostFull;
+                document.getElementById('idleCount').textContent = totalIdle;
+                document.getElementById('gunOccupiedCount').textContent = totalGunOccupied;
+
+                document.getElementById('stationUrl').textContent = '-';
+                document.getElementById('stationUrl').href = '#';
+                document.getElementById('passwordInfo').textContent = '';
+
+                // 地图显示所有站点
+                if (typeof resetMapView === 'function') {
+                    resetMapView();
+                }
+
+                // 全局视图不显示实时电量
+                document.getElementById('batteryList').innerHTML = '<p style="text-align:center;color:#666;padding:20px;">全局视图 - 请选择具体充电站查看实时电量</p>';
+
+                return;
+            }
+
+            const station = stations[index];
+
+            document.getElementById('onlineCount').textContent = station.online;
+            document.getElementById('chargingCount').textContent = station.charging;
+            document.getElementById('almostFullCount').textContent = station.almostFull;
+            document.getElementById('idleCount').textContent = station.idle;
+            document.getElementById('gunOccupiedCount').textContent = station.gunOccupied;
+
+            const urlElement = document.getElementById('stationUrl');
+            urlElement.textContent = station.url;
+            urlElement.href = station.url;
+
+            const passwordElement = document.getElementById('passwordInfo');
+            if (station.password) {
+                passwordElement.textContent = '播放码：' + station.password;
+            } else {
+                passwordElement.textContent = '';
+            }
+
+            if (typeof locateStation === 'function') {
+                locateStation(index);
+            }
+
+            // 更新实时电量显示
+            updateBatteryList();
+        }
+
+        document.getElementById('stationList').addEventListener('click', function(e) {
+            const li = e.target.closest('li');
+            if (li) {
+                const index = parseInt(li.getAttribute('data-index'));
+                selectStation(index);
+            }
+        });
+
+        // 默认选中全局视图
+        selectStation(-1);
+    </script>
+
+    <script type="text/javascript">
+        window._AMapSecurityConfig = {
+            securityJsCode: "36b0bfbf1af88cb330f17b8e1da58591",
+        };
+    </script>
+    <script type="text/javascript" src="https://webapi.amap.com/maps?v=1.4.15&key=aaaf620b9dc41e1379c00e805048c2ca&plugin=AMap.Geocoder"></script>
+    <script type="text/javascript">
+        var map = null;
+        var stationMarkers = [];
+        var currentBounceMarker = null;
+        var geocoder = null;
+
+        function resetMapView() {
+            if (!map || !window.AMap) return;
+            map.setZoomAndCenter(13, [119.106, 25.322]);
+            if (currentBounceMarker) {
+                currentBounceMarker.setAnimation(null);
+                currentBounceMarker = null;
+            }
+        }
+
+        function getInfoWindowContent(index) {
+            var s = stations[index];
+            var addressText = s.address ? '<div style="font-size:11px;color:#666;margin-top:4px;border-top:1px solid #eee;padding-top:4px;">' + s.address + '</div>' : '';
+            return '<div style="padding:10px 14px;font-size:13px;min-width:220px;">' +
+                '<div style="font-weight:600;margin-bottom:4px;font-size:14px;">' + s.name + '</div>' +
+                '<div style="color:#666;font-size:12px;line-height:1.8;">' +
+                '<span style="color:#4facfe;font-weight:600;">在线:' + s.online + '</span> ' +
+                '<span style="color:#f6d365;font-weight:600;">充电中:' + s.charging + '</span> ' +
+                '<span style="color:#a1c4fd;font-weight:600;">即将充满:' + s.almostFull + '</span><br>' +
+                '<span style="color:#22c55e;font-weight:600;">空闲:' + s.idle + '</span> ' +
+                '<span style="color:#f59e0b;font-weight:600;">插枪占用:' + s.gunOccupied + '</span>' +
+                '</div>' +
+                addressText +
+                '</div>';
+        }
+
+        function initStationMarkers() {
+            if (!map || !window.AMap) return;
+
+            for (var i = 0; i < stations.length; i++) {
+                var s = stations[i];
+                if (!s.location) continue;
+
+                var marker = new AMap.Marker({
+                    position: s.location,
+                    title: s.name,
+                    map: map
+                });
+
+                marker.stationIndex = i;
+
+                marker.infoWindow = new AMap.InfoWindow({
+                    content: getInfoWindowContent(i),
+                    offset: new AMap.Pixel(0, -30)
+                });
+
+                marker.on('click', function() {
+                    var idx = this.stationIndex;
+                    this.infoWindow.setContent(getInfoWindowContent(idx));
+                    this.infoWindow.open(map, this.getPosition());
+                });
+
+                stationMarkers.push(marker);
+            }
+
+            document.getElementById('mapLoading').style.display = 'none';
+        }
+
+        function locateStation(index) {
+            if (!map || !window.AMap) return;
+
+            var targetMarker = null;
+            for (var i = 0; i < stationMarkers.length; i++) {
+                if (stationMarkers[i].stationIndex === index) {
+                    targetMarker = stationMarkers[i];
+                    break;
+                }
+            }
+
+            var loc = stations[index].location;
+            if (!loc) return;
+
+            map.setZoomAndCenter(16, loc);
+
+            if (targetMarker) {
+                if (currentBounceMarker) {
+                    currentBounceMarker.setAnimation(null);
+                }
+                targetMarker.setAnimation('AMAP_ANIMATION_BOUNCE');
+                currentBounceMarker = targetMarker;
+
+                setTimeout(function() {
+                    if (targetMarker) {
+                        targetMarker.setAnimation(null);
+                    }
+                }, 3000);
+
+                targetMarker.infoWindow.setContent(getInfoWindowContent(index));
+                targetMarker.infoWindow.open(map, targetMarker.getPosition());
+            }
+        }
+
+        function initMapOnLoad() {
+            if (!window.AMap) {
+                document.getElementById('mapLoading').style.display = 'none';
+                document.getElementById('mapError').style.display = 'block';
+                return;
+            }
+
+            try {
+                map = new AMap.Map('amapContainer', {
+                    zoom: 13,
+                    center: [119.106, 25.322],
+                    resizeEnable: true
+                });
+
+                initStationMarkers();
+            } catch (e) {
+                console.error('地图初始化失败:', e);
+                document.getElementById('mapLoading').style.display = 'none';
+                document.getElementById('mapError').style.display = 'block';
+            }
+        }
+
+        if (window.AMap) {
+            initMapOnLoad();
+        } else {
+            var checkCount = 0;
+            var checkTimer = setInterval(function() {
+                checkCount++;
+                if (window.AMap) {
+                    clearInterval(checkTimer);
+                    initMapOnLoad();
+                } else if (checkCount > 30) {
+                    clearInterval(checkTimer);
+                    document.getElementById('mapLoading').style.display = 'none';
+                    document.getElementById('mapError').style.display = 'block';
+                }
+            }, 500);
+        }
+    </script>
+</body>
+</html>
